@@ -642,7 +642,7 @@ def codex_fibonacci(d):
     d.dashed(body_c, mid[int(n * 0.03):int(n * 0.85)], 0.9, [3, 9])
     d.dot(body_c, *mid[-1], 4)
 
-    # the key along the inside of the coil: A first (largest, at the tail), Z last (smallest, near the head)
+    # the key along the inside of the coil, largest at the tail, smallest near the head
     def entry(ch, cx, cy, g):
         f_b = G.bounds(G.MAGE, ch, 100.0)
         f = g / (f_b[3] - f_b[1])
@@ -657,7 +657,8 @@ def codex_fibonacci(d):
         d.letter_spots.append((round(cx - lw / 2, 1), round(top + gh_ + space, 1), round(lw, 1), round(lh, 1), ch))
         d.keep_rects.append((cx - max(gw_, lw) / 2, top, max(gw_, lw), gh_ + space + lh))
 
-    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    # a fixed shuffle, not A to Z: in alphabetical order one known rune would give away its neighbours
+    letters = "".join(random.Random(4127).sample("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 26))
     # placed one after another along the coil; the room between two is measured where they sit (inside
     # the band, where the turn is tighter), the sizes eased down until all 26 fit before the head
     top_size = 82.0

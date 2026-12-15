@@ -456,15 +456,6 @@ namespace core
             }
         }
 
-        template <class F>
-        void ForPools(const Reading& a_r, F a_fn)
-        {
-            a_fn(a_r.primary);
-            for (const auto* c : a_r.others) {
-                a_fn(c);
-            }
-        }
-
         // the first concept (primary, then the others) that has this field
         std::vector<std::string> FirstWith(const Reading& a_r, std::vector<std::string> Concept::* a_field)
         {

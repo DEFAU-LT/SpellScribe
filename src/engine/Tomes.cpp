@@ -332,6 +332,7 @@ namespace engine::Tomes
             }
             const auto& tome = it->second;
             if (player->HasSpell(tome.spell)) {
+                RE::PlaySound("UIActivateFail");
                 RE::SendHUDMessage::ShowHUDMessage(std::format("You already know {}.", tome.info.spell).c_str());
                 return;
             }

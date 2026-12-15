@@ -607,18 +607,6 @@ namespace engine::LoreNotes
         }
     }
 
-    void GiveTestNote()
-    {
-        SKSE::GetTaskInterface()->AddTask([] {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            if (auto* book = player ? Make() : nullptr) {
-                player->AddObjectToContainer(book, nullptr, 1, nullptr);
-                RE::SendHUDMessage::ShowInventoryChangeMessage(book, 1, true, true);
-                Refresh(player, book);
-            }
-        });
-    }
-
     // record v2: u32 count; per note: u32 form, u8 figure (100+: a whole note), u8 text page, u8 read, u8 letters, letters
     // (v1: no text page: one is given by the form's number)
     void Save(SKSE::SerializationInterface* a_intfc)

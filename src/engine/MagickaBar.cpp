@@ -69,11 +69,14 @@ namespace engine::MagickaBar
             std::string require;      // a path only this HUD has (it shares the bar's path with others); empty: none
             std::string requireFile;  // a file only this overhaul ships (Data/...); empty: none
             float       skinOffsetX = 0.0f;  // [TrueHUD]: TrueHUD's look under the book, for this overhaul
-            float       skinOffsetY = 0.0f;
+            float       skinOffsetY = -15.0f;  // vanilla: a little higher, clear of the book menu's bottom line
             float       skinScale = 1.0f;
             float       offsetX = 0.0f;  // where it sits, from the place under the book (stage pixels)
-            float       offsetY = 0.0f;
+            float       offsetY = -15.0f;  // vanilla: as skinOffsetY; the files' layouts read 0 when left out
             float       scale = 1.0f;  // its size, times the Length setting (the bar is fitted to that width)
+            // the bar's frame where it is fully shown, held while it is under the book (vanilla fades a full
+            // meter out: hudmenu.swf FadeOutMeter plays it back from "Pause"); empty: left to the HUD
+            std::string keepShownFrame = "Pause";
         };
 
         std::vector<Layout> LoadLayouts()
@@ -102,6 +105,7 @@ namespace engine::MagickaBar
                 l.offsetX = static_cast<float>(ini.GetDoubleValue("MagickaBar", "fOffsetX", 0.0));
                 l.offsetY = static_cast<float>(ini.GetDoubleValue("MagickaBar", "fOffsetY", 0.0));
                 l.scale = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fScale", 1.0), 0.1, 5.0));
+                l.keepShownFrame = ini.GetValue("MagickaBar", "sKeepShownFrame", "");
                 layouts.push_back(std::move(l));
             }
             std::ranges::sort(layouts, [](const Layout& a, const Layout& b) { return a.priority != b.priority ? a.priority > b.priority : a.name < b.name; });
@@ -481,6 +485,11 @@ namespace engine::MagickaBar
             el.SetMember("_yscale", RE::GFxValue(g_moved->yscale * fit));
             el.SetMember("_visible", RE::GFxValue(true));
             el.SetMember("_alpha", RE::GFxValue(a_alpha * 100.0));
+            if (!layout.keepShownFrame.empty()) {
+                // no fading out while the puzzle is open: held on its shown frame, its fade (onEnterFrame) stopped
+                el.SetMember("onEnterFrame", RE::GFxValue());
+                Call(el, "gotoAndStop", { RE::GFxValue(layout.keepShownFrame.c_str()) });
+            }
             CallPath(a_movie, layout.percent, { RE::GFxValue(a_fraction * 100.0), RE::GFxValue(true) });
             // centred by what it draws (its bounds on the stage), wherever its own origin is
             RE::GFxValue root, bounds;

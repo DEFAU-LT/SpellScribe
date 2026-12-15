@@ -2,7 +2,6 @@
 
 #include "Settings.h"
 #include "engine/Codex.h"
-#include "engine/LoreNotes.h"
 #include "engine/Strain.h"
 #include "engine/Tomes.h"
 
@@ -42,12 +41,13 @@ namespace features::SettingsMenu
         void __stdcall RenderSettings()
         {
             auto& settings = Settings::Get();
+
             ImGui::SeparatorText("Attempts");
             ImGui::SetNextItemWidth(240.0f);
             if (ImGui::SliderFloat("Magicka per attempt", &settings.magickaCost, 0.0f, 100.0f, "%.0f")) {
                 Changed();
             }
-            Tooltip("Every Enter in a spell tome costs this much magicka (for a novice spell). Without enough, the attempt is refused.");
+            Tooltip("Each Enter in a spell tome costs this much (for a novice spell). Not enough magicka: no attempt.");
             if (ImGui::Checkbox("Higher spells cost more", &settings.scaleCostWithLevel)) {
                 Changed();
             }
@@ -55,19 +55,17 @@ namespace features::SettingsMenu
                 engine::Tomes::CostFor(2), engine::Tomes::CostFor(3), engine::Tomes::CostFor(4));
 
             ImGui::SeparatorText("Magicka bar");
-            if (ImGui::Checkbox("Show my magicka under the tome", &settings.magickaBar)) {
+            if (ImGui::Checkbox("Show magicka under the book", &settings.magickaBar)) {
                 Changed();
             }
-            Tooltip("While a spell tome's puzzle is open, a magicka bar of its own is centred under the book:\n"
-                    "it works with any HUD, whatever has moved or replaced the HUD's own bars. A refused attempt flashes it.\n"
-                    "Shown from the next tome opened.");
+            Tooltip("A magicka bar under the open spell tome.");
             if (settings.magickaBar) {
+                ImGui::Indent();
                 if (ImGui::Checkbox("Use my HUD's own bar", &settings.magickaBarHud)) {
                     Changed();
                 }
-                Tooltip("Your HUD's magicka bar, in its own look (an overhaul's too), is moved under the book while the puzzle is open,\n"
-                        "then put back. Each HUD's layout: Data/SKSE/Plugins/SpellScribe/HUD/*.ini (vanilla built in).\n"
-                        "Not found (TrueHUD's bars, an overhaul without a layout), or off: SpellScribe's own bar.");
+                Tooltip("Moves your HUD's magicka bar under the book, in its own style.\n"
+                        "If your HUD isn't supported, SpellScribe draws its own bar.");
                 ImGui::SetNextItemWidth(240.0f);
                 if (ImGui::SliderFloat("Length", &settings.magickaBarWidth, 80.0f, 900.0f, "%.0f")) {
                     Changed();
@@ -76,21 +74,20 @@ namespace features::SettingsMenu
                 if (ImGui::SliderFloat("Height above the bottom", &settings.magickaBarOffset, 10.0f, 600.0f, "%.0f")) {
                     Changed();
                 }
-                Tooltip("In the HUD's pixels (the screen is 1280 x 720 of them). Changes show live while a tome is open.");
                 ImGui::SetNextItemWidth(240.0f);
-                if (ImGui::SliderFloat("Nudge left/right", &settings.magickaBarNudgeX, -300.0f, 300.0f, "%.0f")) {
+                if (ImGui::SliderFloat("Move left / right", &settings.magickaBarNudgeX, -300.0f, 300.0f, "%.0f")) {
                     Changed();
                 }
                 ImGui::SetNextItemWidth(240.0f);
-                if (ImGui::SliderFloat("Nudge up/down", &settings.magickaBarNudgeY, -300.0f, 300.0f, "%.0f")) {
+                if (ImGui::SliderFloat("Move up / down", &settings.magickaBarNudgeY, -300.0f, 300.0f, "%.0f")) {
                     Changed();
                 }
-                Tooltip("On top of where your HUD's layout places it (each overhaul can have its own: Data/SKSE/Plugins/SpellScribe/HUD).\n"
-                        "Live while a tome is open. Negative: left / up.");
-                if (ImGui::Checkbox("Mark what the next attempt costs", &settings.magickaBarCost)) {
+                Tooltip("Open a spell tome to see changes live.");
+                if (ImGui::Checkbox("Show the cost of the next attempt", &settings.magickaBarCost)) {
                     Changed();
                 }
-                Tooltip("The ends of the bar the next attempt would spend are shown paler.");
+                Tooltip("The part of the bar the next attempt will use is shown paler.");
+                ImGui::Unindent();
             }
 
             ImGui::SeparatorText("Mental strain");
@@ -100,64 +97,50 @@ namespace features::SettingsMenu
                     engine::Strain::Clear();
                 }
             }
-            Tooltip("Each attempt lowers your magicka regeneration by the share of your magicka it cost (up to 90%).\n"
-                    "An attempt that takes the last of your magicka exhausts you: no regeneration at all for a while.");
+            Tooltip("Attempts slow your magicka regeneration.\n"
+                    "Using up your last magicka stops it completely for a while.");
             if (settings.strain) {
+                ImGui::Indent();
                 ImGui::SetNextItemWidth(240.0f);
-                if (ImGui::SliderFloat("Strain per magicka spent", &settings.strainPerMagicka, 0.0f, 3.0f, "x%.2f")) {
+                if (ImGui::SliderFloat("Strength", &settings.strainPerMagicka, 0.0f, 3.0f, "x%.2f")) {
                     Changed();
                 }
-                Tooltip("x1: an attempt costing 10% of your magicka takes 10% of its regeneration. Attempts alone stop at 90%.");
+                Tooltip("x1: an attempt costing 10% of your magicka slows regeneration by 10% (up to 90%).");
                 ImGui::SetNextItemWidth(240.0f);
-                if (ImGui::SliderFloat("Exhausted for (seconds)", &settings.strainLockSeconds, 5.0f, 600.0f, "%.0f")) {
+                if (ImGui::SliderFloat("Exhausted for (s)", &settings.strainLockSeconds, 5.0f, 600.0f, "%.0f")) {
                     Changed();
                 }
-                Tooltip("Your magicka spent on an attempt: no magicka regeneration this long, then the strain is gone.");
+                Tooltip("After using up your last magicka: no regeneration for this long.");
                 ImGui::SetNextItemWidth(240.0f);
-                if (ImGui::SliderFloat("One attempt fades after (seconds)", &settings.strainFadeSeconds, 5.0f, 600.0f, "%.0f")) {
+                if (ImGui::SliderFloat("Wears off after (s)", &settings.strainFadeSeconds, 5.0f, 600.0f, "%.0f")) {
                     Changed();
                 }
-                Tooltip("Not exhausted: the oldest attempt's strain fades after this long without another attempt.");
+                Tooltip("Each attempt's strain wears off after this long without another attempt.");
                 if (ImGui::Checkbox("Only attempts with a wrong letter", &settings.strainWrongOnly)) {
                     Changed();
                 }
-                if (ImGui::Checkbox("Deciphering the tome clears it", &settings.strainClearOnSolve)) {
+                if (ImGui::Checkbox("Solving the tome clears it", &settings.strainClearOnSolve)) {
                     Changed();
                 }
                 if (ImGui::Checkbox("Messages", &settings.strainMessages)) {
                     Changed();
                 }
-                const float now = engine::Strain::Penalty();
-                ImGui::TextDisabled("Now: -%.0f%% magicka regeneration", now);
-                if (now > 0.0f) {
-                    ImGui::SameLine();
-                    if (ImGui::Button("Clear")) {
-                        engine::Strain::Clear();
-                    }
-                }
+                ImGui::TextDisabled("Now: -%.0f%% magicka regeneration", engine::Strain::Penalty());
+                ImGui::Unindent();
             }
 
             ImGui::SeparatorText("Mage Script Codex");
             if (engine::Codex::Book() != 0) {
-                ImGui::Text("%s", engine::Codex::Carried() ? "In your inventory." : "Given, but not carried now.");
+                ImGui::Text("%s", engine::Codex::Carried() ? "You have it." : "Found, but not in your inventory.");
             } else {
-                ImGui::TextDisabled("Not found yet: Urag copies it out once \"Shalidor's Insights\" is done.");
-                ImGui::SameLine();
-                if (ImGui::Button("Give it now")) {
-                    engine::Codex::GiveNow();
-                }
+                ImGui::TextDisabled("Not found yet. Urag gives it once \"Shalidor's Insights\" is done.");
             }
-            Tooltip("A note with the key to the Mage Script: your mastered letters are written into it.\n"
-                    "Carried, it is browsed with your notes on any open book (Shift+click, with Side Notes); during a spell tome puzzle it comes first.");
-            if (engine::Codex::SideNotesInstalled()) {
-                ImGui::TextDisabled("Side Notes is installed: the codex is browsed with your notes.");
-            } else if (ImGui::Checkbox("Codex on the tome's right page", &settings.codexOnTome)) {
-                Changed();
-            }
+            Tooltip("A key to the Mage Script. The runes you master are written into it.");
             if (!engine::Codex::SideNotesInstalled()) {
-                Tooltip("Side Notes is not installed, so notes are not browsed on books.\n"
-                        "Instead, while you carry the codex, a spell tome's puzzle shows it on its right page, your mastered letters written in.\n"
-                        "Shown the next time a tome is opened.");
+                if (ImGui::Checkbox("Show the codex on the tome's right page", &settings.codexOnTome)) {
+                    Changed();
+                }
+                Tooltip("Without Side Notes, the codex you carry shows on the right page of a spell tome.");
             }
             {
                 const char* styles[] = { "Classic", "Fibonacci" };
@@ -168,66 +151,61 @@ namespace features::SettingsMenu
                     Changed();
                     engine::Codex::ApplyStyle();
                 }
-                Tooltip("Classic: the original key's rows down both sides of the serpent and its golden squares.\n"
-                        "Fibonacci: the whole page a golden spiral, A to Z along the serpent's coil.\n"
-                        "Shown the next time a book is opened; your mastered letters carry over.");
+                Tooltip("Classic: runes down both sides of the serpent.\n"
+                        "Fibonacci: runes along a golden spiral.");
             }
 
             ImGui::SeparatorText("Mage's notes");
-            if (ImGui::Checkbox("Mage's notes among mage loot", &settings.loreNotes)) {
+            if (ImGui::Checkbox("Mage's notes in loot", &settings.loreNotes)) {
                 Changed();
             }
-            Tooltip("Warlocks, wizards and draugr mages may carry a Mage's Note, and the chests of their lairs hold them;\n"
-                    "other dungeons' boss chests now and then. Once \"Shalidor's Insights\" is done, Urag sells a few in the Arcanaeum. Taken, a note becomes a drawing\n"
-                    "that teaches Mage Script letters you do not know yet (one to eight); reading it teaches them.\n"
-                    "Applies at the next start; chests already filled keep what they hold until they reset.");
-            int chance = static_cast<int>(settings.loreNoteChance);
-            ImGui::SetNextItemWidth(240.0f);
-            if (ImGui::SliderInt("Chance (percent)", &chance, 0, 100)) {
-                settings.loreNoteChance = static_cast<std::uint32_t>(chance);
-                Changed();
+            Tooltip("Mages, their lairs and some boss chests may hold a Mage's Note. Urag sells a few after \"Shalidor's Insights\".\n"
+                    "Reading one teaches you new Mage Script runes. Applies from the next game start.");
+            if (settings.loreNotes) {
+                ImGui::Indent();
+                int chance = static_cast<int>(settings.loreNoteChance);
+                ImGui::SetNextItemWidth(240.0f);
+                if (ImGui::SliderInt("Mages and their lairs (%)", &chance, 0, 100)) {
+                    settings.loreNoteChance = static_cast<std::uint32_t>(chance);
+                    Changed();
+                }
+                int bossChance = static_cast<int>(settings.loreNoteChestChance);
+                ImGui::SetNextItemWidth(240.0f);
+                if (ImGui::SliderInt("Other boss chests (%)", &bossChance, 0, 100)) {
+                    settings.loreNoteChestChance = static_cast<std::uint32_t>(bossChance);
+                    Changed();
+                }
+                ImGui::Unindent();
             }
-            Tooltip("How often a mage's loot, or a chest in a mage lair, holds a note. Applies at the next start.");
-            int bossChance = static_cast<int>(settings.loreNoteChestChance);
-            ImGui::SetNextItemWidth(240.0f);
-            if (ImGui::SliderInt("Other boss chests (percent)", &bossChance, 0, 100)) {
-                settings.loreNoteChestChance = static_cast<std::uint32_t>(bossChance);
-                Changed();
-            }
-            Tooltip("How often another dungeon's boss chest (bandits, draugr, Dwemer, Falmer...) holds a note. Applies at the next start.");
-            if (ImGui::Button("Give me a Mage's Note")) {
-                engine::LoreNotes::GiveTestNote();
-            }
-            Tooltip("For testing: one note into your inventory, turned into a drawing as any note you pick up.");
 
-            ImGui::SeparatorText("Incantations (apply after a restart)");
-            if (ImGui::Checkbox("Read the spell's description", &settings.fromDescription)) {
+            ImGui::SeparatorText("Incantations (after a restart)");
+            if (ImGui::Checkbox("Use the spell's description", &settings.fromDescription)) {
                 Changed();
             }
-            Tooltip("The words of a spell's magic menu text shape its incantation (\"astral\", \"molten\", \"abyss\"...).\n"
-                    "Off: only its school, element and kind of effect.");
+            Tooltip("Words from the spell's description shape its incantation.");
             if (ImGui::Checkbox("Use *_DESC.ini incantations", &settings.useDescFiles)) {
                 Changed();
             }
-            Tooltip(
-                "Read The Spell Incantation and other Description Framework files replace the generated incantations.\n"
-                "Your own files in Data/SKSE/Plugins/SpellScribe/*.ini (same format) are always used.");
+            Tooltip("Incantations from Read The Spell Incantation and similar mods replace the written ones.");
             int maxLength = static_cast<int>(settings.maxLength);
             ImGui::SetNextItemWidth(240.0f);
-            if (ImGui::SliderInt("Longest written incantation (characters)", &maxLength, 30, 110)) {
+            if (ImGui::SliderInt("Longest incantation (characters)", &maxLength, 30, 110)) {
                 settings.maxLength = static_cast<std::uint32_t>(maxLength);
                 Changed();
             }
-            Tooltip("Master spells get the longest lines; a lower limit makes them shorter.");
 
             ImGui::SeparatorText("Troubleshooting");
             if (ImGui::Checkbox("Extra logging", &settings.debug)) {
                 Changed();
             }
-            if (ImGui::Button("Reset all settings to defaults")) {
+            Tooltip("More detail in SpellScribe.log, for bug reports.");
+
+            ImGui::Spacing();
+            if (ImGui::Button("Reset to defaults")) {
                 settings.ResetToDefaults();
                 Changed();
             }
+            ImGui::TextDisabled("Changes apply at once.");
         }
 
         void __stdcall RenderTomes()
@@ -238,7 +216,7 @@ namespace features::SettingsMenu
             ImGui::SameLine();
             ImGui::Text("%zu spell tomes", g_tomes.size());
             ImGui::SetNextItemWidth(300.0f);
-            ImGui::InputTextWithHint("##filter", "Search a tome or spell", g_filter.data(), g_filter.size());
+            ImGui::InputTextWithHint("##filter", "Search", g_filter.data(), g_filter.size());
             std::string filter(g_filter.data());
             std::ranges::transform(filter, filter.begin(), [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
             if (ImGui::BeginTable("tomes", 5)) {
@@ -246,7 +224,7 @@ namespace features::SettingsMenu
                 ImGui::TableSetupColumn("Level");
                 ImGui::TableSetupColumn("Incantation");
                 ImGui::TableSetupColumn("From");
-                ImGui::TableSetupColumn("Magic menu description");
+                ImGui::TableSetupColumn("Description");
                 ImGui::TableHeadersRow();
                 for (const auto& tome : g_tomes) {
                     if (!filter.empty()) {

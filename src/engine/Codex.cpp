@@ -186,28 +186,6 @@ namespace engine::Codex
             logger::info("Codex: given ({:08X}, looks like {:08X} '{}')", id, look->GetFormID(), look->GetModel());
         }
 
-        // A first test build made the codex without a look (it crashed when read) and kept it
-        // elsewhere: such copies leave the inventory.
-        void RemoveStrays()
-        {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            if (!g_dbf || !player) {
-                return;
-            }
-            const auto ours = g_book.load();
-            const auto stray = [ours](RE::TESBoundObject& a_object) {
-                return a_object.GetFormType() == RE::FormType::Book && a_object.GetFormID() != ours && g_dbf->IsCreatedBook(a_object.GetFormID()) &&
-                       a_object.GetName() && std::string_view(a_object.GetName()) == kTitle;
-            };
-            for (const auto& [object, count] : player->GetInventoryCounts(stray)) {
-                if (object && count > 0) {
-                    player->RemoveItem(object, count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
-                    RE::SendUIMessage::SendInventoryUpdateMessage(player, object);
-                    logger::info("Codex: removed a stray copy {:08X}", object->GetFormID());
-                }
-            }
-        }
-
         class QuestSink : public RE::BSTEventSink<RE::TESQuestStageEvent>
         {
         public:
@@ -296,7 +274,6 @@ namespace engine::Codex
         if (g_book != 0 && !RE::TESForm::LookupByID<RE::TESObjectBOOK>(g_book)) {
             g_book = 0;  // gone with the save it was made in
         }
-        RemoveStrays();
         Tell();
         if (g_book == 0 && QuestDone()) {
             Give("Among your papers: Shalidor's key to the Mage Script, as Urag copied it out.");
@@ -318,11 +295,6 @@ namespace engine::Codex
         const auto counts = player->GetInventoryCounts([book](RE::TESBoundObject& a_object) { return &a_object == book; });
         const auto it = counts.find(book);
         return it != counts.end() && it->second > 0;
-    }
-
-    void GiveNow()
-    {
-        SKSE::GetTaskInterface()->AddTask([] { Give("You now carry the Mage Script Codex."); });
     }
 
     void Save(SKSE::SerializationInterface* a_intfc)

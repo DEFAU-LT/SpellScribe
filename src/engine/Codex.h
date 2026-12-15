@@ -14,7 +14,6 @@ namespace engine::Codex
     [[nodiscard]] RE::FormID Book();  // 0: not given yet
     [[nodiscard]] bool       Carried();
     [[nodiscard]] bool       InsightsDone();  // "Shalidor's Insights" (MGR21) done once
-    void                     GiveNow();  // settings page: queued to the main thread
     void                     ApplyStyle();  // settings page: the chosen sheet registered again
 
     // Without Side Notes: the codex (carried) on the open tome puzzle's right page, the letters mastered

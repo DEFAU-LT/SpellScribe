@@ -25,6 +25,9 @@ A file is for a HUD that keeps its bar under another name, or to nudge it: <HUD 
     fOffsetY = 0
     ; its size, times the Length setting
     fScale = 1.0
+    ; the bar's frame label where it is fully shown, held so it does not fade out while the puzzle is
+    ; open (vanilla: Pause); empty: the HUD fades it as it likes
+    sKeepShownFrame =
 
 When TrueHUD's player widget shows the bars (and hides the HUD's), SpellScribe makes a bar in
 TrueHUD's look instead; its place for this overhaul:
@@ -36,6 +39,7 @@ TrueHUD's look instead; its place for this overhaul:
 
 The settings page also has "Nudge left/right" and "Nudge up/down", on top of all this, live.
 
-Keys left out keep vanilla's values. The highest iPriority whose sElement (and sRequire) is found
+Keys left out keep vanilla's paths; offsets, scale and sKeepShownFrame left out are 0, 1 and empty
+(vanilla's own: 15 pixels higher, held on "Pause"). The highest iPriority whose sElement (and sRequire) is found
 wins. When none is found (for instance TrueHUD's own bars), SpellScribe draws a bar of its own.
 SpellScribe.log says which was used ("Magicka bar: ...").

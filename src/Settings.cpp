@@ -33,6 +33,7 @@ void Settings::Load()
     loreNoteChance = static_cast<std::uint32_t>(std::clamp<long>(ini.GetLongValue("LoreNotes", "iChance", loreNoteChance), 0, 100));
     loreNoteChestChance = static_cast<std::uint32_t>(std::clamp<long>(ini.GetLongValue("LoreNotes", "iBossChestChance", loreNoteChestChance), 0, 100));
     debug = ini.GetBoolValue("General", "bDebug", debug);
+    codexOnTome = ini.GetBoolValue("Codex", "bOnTomePage", codexOnTome);
     magickaBar = ini.GetBoolValue("MagickaBar", "bEnabled", magickaBar);
     magickaBarWidth = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fWidth", magickaBarWidth), 80.0, 900.0));
     magickaBarOffset = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fOffsetFromBottom", magickaBarOffset), 10.0, 600.0));
@@ -88,6 +89,8 @@ void Settings::Save() const
     ini.SetLongValue("LoreNotes", "iChance", loreNoteChance,
         "; percent: how often a mage's loot, or a chest in a mage lair (warlocks, hagravens, vampires), holds a note (next start)");
     ini.SetLongValue("LoreNotes", "iBossChestChance", loreNoteChestChance, "; percent: how often another dungeon's boss chest holds one (next start)");
+    ini.SetBoolValue("Codex", "bOnTomePage", codexOnTome,
+        "; without Side Notes (no notes browsed on books): while you carry the Mage Script Codex, a tome's puzzle shows it on its right page");
     ini.SetBoolValue("MagickaBar", "bEnabled", magickaBar, "; while a tome's puzzle is open: your magicka in a bar centred under the book");
     ini.SetDoubleValue("MagickaBar", "fWidth", magickaBarWidth, "; its length, in the HUD's pixels (1280 x 720 screen)");
     ini.SetDoubleValue("MagickaBar", "fOffsetFromBottom", magickaBarOffset, "; how far above the bottom of the screen");

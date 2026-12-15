@@ -12,18 +12,28 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
+# Copies every file under $From into $To, keeping the folders (merges into folders already there).
+function Copy-Tree([string]$From, [string]$To) {
+    $root = (Resolve-Path $From).Path.TrimEnd('\')
+    Get-ChildItem $root -Recurse -File | ForEach-Object {
+        $target = Join-Path $To $_.FullName.Substring($root.Length + 1)
+        New-Item -ItemType Directory -Force (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+    }
+}
+
 $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(SpellScribe VERSION ([0-9.]+)').Matches[0].Groups[1].Value
 $dll = "build\$Preset\SpellScribe.dll"
 if (-not (Test-Path $dll)) { throw "$dll not found - run build.cmd first." }
 
 $stage = "build\package"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-New-Item -ItemType Directory -Path "$stage\Core\SKSE\Plugins", "$stage\fomod" | Out-Null
-Copy-Item -Path "dist\*" -Destination "$stage\Core" -Recurse
+New-Item -ItemType Directory -Force -Path "$stage\Core\SKSE\Plugins", "$stage\fomod" | Out-Null
+Copy-Tree "dist" "$stage\Core"
 Copy-Item $dll "$stage\Core\SKSE\Plugins"
 Copy-Item "fomod\info.xml", "fomod\ModuleConfig.xml" "$stage\fomod"
-Copy-Item "fomod\images" "$stage\fomod" -Recurse
-Copy-Item "fomod\options\*" $stage -Recurse
+Copy-Tree "fomod\images" "$stage\fomod\images"
+Copy-Tree "fomod\options" $stage
 
 # the fomod's version from CMakeLists.txt
 $info = "$stage\fomod\info.xml"

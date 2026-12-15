@@ -38,6 +38,7 @@ struct Settings
     float         magickaBarNudgeX = 0.0f;   // the player's own nudge on top of the HUD's placement (stage pixels)
     float         magickaBarNudgeY = 0.0f;
     bool          magickaBarHud = true;      // the HUD's own magicka bar moved under the book, when a layout finds it
+    bool          codexOnTome = true;        // without Side Notes: the carried codex on a tome puzzle's right page
     std::uint32_t codexStyle = 0;            // the Mage Script Codex's sheet: 0 classic, 1 Fibonacci (SpellScribe_Codex.ini)
     bool          debug = false;             // extra logging
 };

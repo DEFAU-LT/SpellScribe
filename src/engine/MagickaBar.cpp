@@ -265,8 +265,36 @@ namespace engine::MagickaBar
             g_skin = 0;
         }
 
+        // Skins whose bar shows its numbers, filled by TrueHUD's player widget, not by the bar: filled here
+        // too, as the widget does (whole points). Norden UI: text fields "currentPoints" / "maxPoints";
+        // Oathvein UI: one field "BarNumValue", "current\max" (the separator: whatever its placeholder,
+        // e.g. "1111\1111", has between its numbers). Skins without them: nothing.
+        void FillPoints(RE::GFxValue& a_bar, float a_current, float a_max)
+        {
+            const auto whole = [](float a_value) { return std::format("{}", static_cast<long>(std::floor(a_value))); };
+            const std::pair<const char*, float> fields[] = { { "currentPoints", a_current }, { "maxPoints", a_max } };
+            for (const auto& [name, value] : fields) {
+                RE::GFxValue field;
+                if (a_bar.GetMember(name, &field) && field.IsDisplayObject()) {  // a TextField
+                    field.SetMember("text", RE::GFxValue(whole(value).c_str()));
+                }
+            }
+            RE::GFxValue both;
+            if (a_bar.GetMember("BarNumValue", &both) && both.IsDisplayObject()) {
+                static std::string separator;  // read once from the skin's placeholder
+                if (separator.empty()) {
+                    RE::GFxValue text;
+                    const std::string placeholder = both.GetMember("text", &text) && text.IsString() ? text.GetString() : "";
+                    const auto first = placeholder.find_first_not_of("0123456789");
+                    const auto next = first == std::string::npos ? std::string::npos : placeholder.find_first_of("0123456789", first);
+                    separator = first != std::string::npos && first > 0 && next != std::string::npos ? placeholder.substr(first, next - first) : "/";
+                }
+                both.SetMember("text", RE::GFxValue((whole(a_current) + separator + whole(a_max)).c_str()));
+            }
+        }
+
         // TrueHUD's bar under the book this tick; false: failed (our own bar instead)
-        bool ShowSkin(RE::GFxMovieView* a_movie, float a_fraction, float a_cost, float a_alpha, float a_seconds)
+        bool ShowSkin(RE::GFxMovieView* a_movie, float a_fraction, float a_cost, float a_alpha, float a_seconds, float a_current, float a_max)
         {
             RE::GFxValue root;
             if (!a_movie->GetVariable(&root, "_root") || !root.IsObject()) {
@@ -337,6 +365,7 @@ namespace engine::MagickaBar
                 g_skinWidth = width;
             }
             Call(bar, "updatePercent", { RE::GFxValue(static_cast<double>(a_fraction)), RE::GFxValue(false) });
+            FillPoints(bar, a_current, a_max);
             if (std::exchange(g_skinFlash, false)) {
                 Call(bar, "playFlash", { RE::GFxValue(false) });
             }
@@ -608,7 +637,7 @@ namespace engine::MagickaBar
                                                           player->GetActorValueModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kMagicka));
                     costFraction = cost / maxNow;
                 }
-                if (ShowSkin(movie.get(), now, costFraction, g_alpha, a_seconds)) {
+                if (ShowSkin(movie.get(), now, costFraction, g_alpha, a_seconds, now * max, max)) {
                     return;
                 }
                 g_mode = 2;  // failed: ours

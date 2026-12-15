@@ -17,6 +17,11 @@ namespace engine::Codex
     void                     GiveNow();  // settings page: queued to the main thread
     void                     ApplyStyle();  // settings page: the chosen sheet registered again
 
+    // Without Side Notes: the codex (carried) on the open tome puzzle's right page, the letters mastered
+    // written in. Any thread (queued to the UI thread); again after a letter is learned.
+    [[nodiscard]] bool SideNotesInstalled();
+    void               ShowOnTome();
+
     void Save(SKSE::SerializationInterface* a_intfc);
     void Load(SKSE::SerializationInterface* a_intfc, std::uint32_t a_type, std::uint32_t a_version, std::uint32_t a_length);
     void Revert();

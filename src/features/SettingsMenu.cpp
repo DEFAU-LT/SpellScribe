@@ -148,7 +148,17 @@ namespace features::SettingsMenu
                 }
             }
             Tooltip("A note with the key to the Mage Script: your mastered letters are written into it.\n"
-                    "Carried, it is browsed with your notes on any open book (Shift+click); during a spell tome puzzle it comes first.");
+                    "Carried, it is browsed with your notes on any open book (Shift+click, with Side Notes); during a spell tome puzzle it comes first.");
+            if (engine::Codex::SideNotesInstalled()) {
+                ImGui::TextDisabled("Side Notes is installed: the codex is browsed with your notes.");
+            } else if (ImGui::Checkbox("Codex on the tome's right page", &settings.codexOnTome)) {
+                Changed();
+            }
+            if (!engine::Codex::SideNotesInstalled()) {
+                Tooltip("Side Notes is not installed, so notes are not browsed on books.\n"
+                        "Instead, while you carry the codex, a spell tome's puzzle shows it on its right page, your mastered letters written in.\n"
+                        "Shown the next time a tome is opened.");
+            }
             {
                 const char* styles[] = { "Classic", "Fibonacci" };
                 int         style = static_cast<int>(std::min<std::uint32_t>(settings.codexStyle, 1));

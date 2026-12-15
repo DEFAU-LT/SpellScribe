@@ -5,14 +5,36 @@
 		<folder source="Core" destination="" />
 	</requiredInstallFiles>
 	<installSteps order="Explicit">
-		<installStep name="Mage Script Codex">
+		<installStep name="Requirements">
+			<optionalFileGroups order="Explicit">
+				<group name="Before you install" type="SelectAll">
+					<plugins order="Explicit">
+						<plugin name="Requirements">
+							<description>Required:
+- SKSE64
+- Address Library for SKSE Plugins
+- Dynamic Book Framework
+- Transcription Framework
+
+Recommended:
+- Side Notes: browse the codex and the Mage's notes on any book (Shift+click). Without it, the codex shows on the tome's right page.
+
+Optional:
+- SKSE Menu Framework: in-game settings page</description>
+							<typeDescriptor>
+								<type name="Required" />
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+		<installStep name="Codex">
 			<optionalFileGroups order="Explicit">
 				<group name="Codex style" type="SelectExactlyOne">
 					<plugins order="Explicit">
 						<plugin name="Classic">
-							<description>The original key, redrawn: the Mage Script's rows down both sides of a serpent coiled on golden squares, Shalidor's great signs within, and a scribe's notes beneath.
-
-Requires the Dynamic Book Framework and the Transcription Framework (SKSE plugins). Can be changed later in the settings page (SKSE Menu Framework).</description>
+							<description>The original codex layout. You can switch later in the settings page.</description>
 							<image path="fomod\images\Codex_Classic.jpg" />
 							<files>
 								<folder source="Codex Classic" destination="" />
@@ -22,9 +44,7 @@ Requires the Dynamic Book Framework and the Transcription Framework (SKSE plugin
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Fibonacci">
-							<description>The whole page a golden spiral: the serpent coils through its golden squares, and the Mage Script's letters, A to Z, ride along its coil, shrinking as it closes.
-
-Requires the Dynamic Book Framework and the Transcription Framework (SKSE plugins). Can be changed later in the settings page (SKSE Menu Framework).</description>
+							<description>A golden-spiral codex layout. You can switch later in the settings page.</description>
 							<image path="fomod\images\Codex_Fibonacci.jpg" />
 							<files>
 								<folder source="Codex Fibonacci" destination="" />

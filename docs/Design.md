@@ -104,13 +104,19 @@ bars, an overhaul without a layout): our own bar as above.
 ## 4. Mage Script Codex (2026-12-13)
 `engine/Codex`. The key drawing (a PNG, as a DDS would not be found by its path; see below for the
 sheets) and its letters' spots (`core/CodexKey.inc`) are registered with the Transcription Framework (API v2 RegisterCodex), which writes the mastered
-letters in and hands it to Dynamic Book Framework's note browsing (Shift+click, on any book). The note: a Dynamic Book Framework created book that looks
+letters in and hands it to Side Notes (if installed: its note browsing, Shift+click, on any book). The note: a Dynamic Book Framework created book that looks
 like the first Skyrim.esm book whose model is a note (00015475, Clutter\Books\Note01.nif; every
 book's type byte reads 00 in memory, so the type cannot tell notes apart), else a note the player
 carries, read-only, given when Shalidor's Insights (MGR21) reaches stage 200, or on load when that
 quest is completed; "Give it now" on the settings page. Its FormID is in SpellScribe's co-save
 ('SPSC', record CODX) and handed to the framework after every load (SetCodexBook). Stray copies
 named "Mage Script Codex" (the first test build's look-less one) are removed on load.
+
+Without Side Notes (Codex::Connect asks for its API; none: nothing browses notes), the codex is shown
+on the right page of an open tome's puzzle while the player carries it (ShowPagePicture, side 1, the
+chosen sheet, the mastered letters in the handwriting, TF's brown), drawn again when a letter is learned
+(TF kLetterMastered while one of our tomes is the active puzzle). Settings codexOnTome ([Codex]
+bOnTomePage, default on; the settings page hides it when Side Notes is installed).
 
 Two sheets (tools/notes/designs.py; 1000 x 1580, each serving the codex read on its own and laid on a
 book's page alike, RegisterCodex and RegisterCodexPage with TF API 4), the player's pick: Settings
@@ -156,8 +162,10 @@ spots fit what is left, weighted: Orrery 1 letter 40, Vesica 2 25, Triad 3 20, P
 nothing left: an Orrery with a known letter). Read (DBF kBookOpened): ShowPagePicture2 (DBF API 5) draws
 the drawing with each glyph in $MageScriptFont (indigo) and its Latin letter in $HandwrittenFont (sepia),
 then TF MasterLetter (API 3) teaches every letter (the rune notice, the codex writes them in). Browsed: on
-every book opened, each carried note is handed to DBF's browsing list (SetBookCodex2, API 6, id
-"MageNote:<form>", not relevant: after the book's own notes), its glyphs only until it has been read. Cosave
+Side Notes (if installed): every note is registered as a codex (RegisterCodex, id
+"SpellScribe:MageNote:<form>", its item the note: browsed while carried, not relevant: after the book's
+own notes), its glyphs only until it has been read; again when made or read, all of them after a load
+(RemoveCodices of the prefix first). Cosave
 LORE v1: note form, drawing, read, letters.
 
 The notes are put together in the game from parts (generated: `tools/notes`, cairo + OpenCV, see its

@@ -1,6 +1,7 @@
 #include "engine/LoreNotes.h"
 
 #include "DynamicBookFrameworkAPI.h"
+#include "SideNotesAPI.h"
 #include "Settings.h"
 #include "engine/Codex.h"
 #include "engine/Tomes.h"
@@ -233,6 +234,8 @@ namespace engine::LoreNotes
             return note;
         }
 
+        void Sync(RE::FormID a_id);  // to Side Notes (below)
+
         // Main thread: a new note (created book), its drawing and letters recorded. 0: not made.
         RE::TESObjectBOOK* Make()
         {
@@ -252,6 +255,7 @@ namespace engine::LoreNotes
                 g_notes[id] = note;
             }
             logger::info("Lore notes: {:08X} made: {} with {}", id, Describe(note), note.letters);
+            Sync(id);
             return book;
         }
 
@@ -348,37 +352,68 @@ namespace engine::LoreNotes
 
         const char* kFonts[] = { "$MageScriptFont", "$HandwrittenFont" };
 
-        // The notes the player carries, handed to the open book: browsed with its notes (Shift+click),
-        // as the codex. One not read yet shows its glyphs only: its letters are learned by reading it.
-        void Offer()
+        SideNotes_API::ISideNotes1* g_sideNotes = nullptr;
+        constexpr auto              kCodexPrefix = "SpellScribe:MageNote:";
+
+        // A note handed to Side Notes (if installed): browsed with the notes (Shift+click) on any book while
+        // the player carries it, laid on the page as the codex is. One not read yet shows its glyphs only:
+        // its letters are learned by reading it. Any thread.
+        void Sync(RE::FormID a_id)
         {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            if (!g_dbf || !player) {
+            if (!g_sideNotes) {
                 return;
             }
-            std::vector<std::pair<RE::FormID, Note>> notes;
+            const auto          key = std::format("{}{:08X}", kCodexPrefix, a_id);
+            std::optional<Note> note;
             {
                 std::scoped_lock lock(g_lock);
-                notes.assign(g_notes.begin(), g_notes.end());
-            }
-            std::ranges::sort(notes, {}, &std::pair<RE::FormID, Note>::first);  // a steady order: oldest first
-            std::unordered_set<RE::FormID> ids;
-            for (const auto& [id, note] : notes) {
-                ids.insert(id);
-            }
-            const auto carried = player->GetInventoryCounts([&](RE::TESBoundObject& a_object) { return ids.contains(a_object.GetFormID()); });
-            for (const auto& [id, note] : notes) {
-                const auto  key = std::format("MageNote:{:08X}", id);
-                auto*       book = RE::TESForm::LookupByID<RE::TESObjectBOOK>(id);
-                const auto  have = book ? carried.find(book) : carried.end();
-                const char* model = book && book->inventoryModel ? book->inventoryModel->GetModel() : nullptr;
-                if (!book || have == carried.end() || have->second <= 0 || !model || !*model || !Valid(note)) {
-                    g_dbf->RemoveBookCodex(key.c_str());
-                    continue;
+                if (const auto it = g_notes.find(a_id); it != g_notes.end()) {
+                    note = it->second;
                 }
-                const auto pic = PictureOf(note, true, note.read);  // laid on a book's page
-                g_dbf->SetBookCodex3(key.c_str(), model, pic.image, pic.width, pic.height, pic.layer ? &*pic.layer : nullptr, pic.layer ? 1 : 0,
-                    pic.marks.data(), static_cast<std::int32_t>(pic.marks.size()), kFonts, 2, kGlyphInk, false);
+            }
+            if (!note || !Valid(*note)) {
+                g_sideNotes->RemoveCodex(key.c_str());
+                return;
+            }
+            const auto                       pic = PictureOf(*note, true, note->read);  // laid on a book's page
+            std::vector<SideNotes_API::Mark> marks;
+            for (const auto& m : pic.marks) {
+                marks.push_back({ m.x, m.y, m.width, m.height, m.letter, m.font, m.color });
+            }
+            SideNotes_API::Layer layer;
+            if (pic.layer) {
+                layer = { pic.layer->image, pic.layer->x, pic.layer->y, pic.layer->width, pic.layer->height };
+            }
+            SideNotes_API::Codex codex;
+            codex.image = pic.image;
+            codex.width = pic.width;
+            codex.height = pic.height;
+            codex.layers = pic.layer ? &layer : nullptr;
+            codex.layerCount = pic.layer ? 1 : 0;
+            codex.marks = marks.data();
+            codex.markCount = static_cast<std::int32_t>(marks.size());
+            codex.fonts = kFonts;
+            codex.fontCount = 2;
+            codex.color = kGlyphInk;
+            codex.item = a_id;  // while carried, on the note's own model
+            g_sideNotes->RegisterCodex(key.c_str(), codex);
+        }
+
+        void SyncAll()
+        {
+            if (!g_sideNotes) {
+                return;
+            }
+            g_sideNotes->RemoveCodices(kCodexPrefix);  // the last save's
+            std::vector<RE::FormID> ids;
+            {
+                std::scoped_lock lock(g_lock);
+                for (const auto& [id, note] : g_notes) {
+                    ids.push_back(id);
+                }
+            }
+            for (const auto id : ids) {
+                Sync(id);
             }
         }
 
@@ -394,6 +429,9 @@ namespace engine::LoreNotes
                 }
                 note = it->second;
                 it->second.read = true;
+            }
+            if (!note.read) {
+                Sync(a_book);  // browsed with its Latin letters from now on
             }
             if (!Valid(note)) {
                 return;
@@ -418,7 +456,6 @@ namespace engine::LoreNotes
         {
             if (a_event == DBF_API::Event::kBookOpened && a_book != 0) {
                 Show(a_book);  // a Mage's note read
-                Offer();       // the ones carried, browsed on any book
             }
         }
 
@@ -472,6 +509,9 @@ namespace engine::LoreNotes
             logger::warn("Lore notes: need the Dynamic Book Framework (API 7)");
             g_dbf = nullptr;
         }
+        SideNotes_API::Request notes;
+        SKSE::GetMessagingInterface()->Dispatch(SideNotes_API::kRequestMessage, &notes, sizeof(notes), SideNotes_API::kPluginName);
+        g_sideNotes = notes.api;  // nullptr: the notes are read, not browsed
     }
 
     void Setup()
@@ -545,6 +585,7 @@ namespace engine::LoreNotes
             std::scoped_lock lock(g_lock);
             std::erase_if(g_notes, [](const auto& a_entry) { return !RE::TESForm::LookupByID<RE::TESObjectBOOK>(a_entry.first); });
         }
+        SyncAll();
         UpdateUrag();
     }
 

@@ -1,5 +1,6 @@
 #include "engine/Tomes.h"
 
+#include "engine/Codex.h"
 #include "engine/MagickaBar.h"
 #include "engine/Strain.h"
 
@@ -285,9 +286,21 @@ namespace engine::Tomes
                 }
                 if (cost) {
                     MagickaBar::Show(*cost);
+                    Codex::ShowOnTome();  // without Side Notes: the codex on the right page
                 } else {
                     MagickaBar::Hide();
                 }
+            }
+            if (a_event == TRF_API::Event::kLetterMastered) {
+                bool ours = false;
+                {
+                    std::scoped_lock lock(g_lock);
+                    ours = g_trf && g_tomes.contains(g_trf->GetActivePuzzle());
+                }
+                if (ours) {
+                    Codex::ShowOnTome();  // written in at once
+                }
+                return;
             }
             if (a_event == TRF_API::Event::kAttempt) {
                 bool ours = false;

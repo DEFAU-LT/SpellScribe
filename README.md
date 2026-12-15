@@ -17,7 +17,8 @@ spell. Built on the **Transcription Framework** and **Dynamic Book Framework 2**
 - The tome is not consumed: the solved transcription stays in it.
 - Letters you master (Transcription Framework) fill themselves in on later tomes.
 
-Requirements: SKSE, Address Library, Dynamic Book Framework 2, Transcription Framework.
+Requirements: SKSE, Address Library, Dynamic Book Framework 2, Transcription Framework. Recommended: Side Notes
+(the codex and the Mage's notes browsed on any book; without it the codex shows on a tome's right page).
 Optional: SKSE Menu Framework (settings, and a list of every tome with its incantation).
 No SkyPatcher patch and no PrismaUI needed any more (remove the old SpellScribe files).
 

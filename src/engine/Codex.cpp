@@ -1,6 +1,7 @@
 #include "engine/Codex.h"
 
 #include "DynamicBookFrameworkAPI.h"
+#include "SideNotesAPI.h"
 #include "Settings.h"
 #include "engine/LoreNotes.h"
 #include "engine/Tomes.h"
@@ -64,6 +65,26 @@ namespace engine::Codex
         constexpr std::uint32_t kRecord = 'CODX';
 
         DBF_API::IFramework1*   g_dbf = nullptr;
+        constexpr std::uint32_t kInk = 0x4A2E1C;  // the Transcription Framework's brown (the codex read)
+        bool                    g_sideNotes = false;  // Side Notes installed: it browses the codex (no tome page then)
+
+        // The sheet on the right page of the open book, its mastered letters written in (UI thread).
+        template <class Sheet>
+        void ShowSheet(TRF_API::ITranscription1* a_trf)
+        {
+            std::vector<DBF_API::PageMark> marks;
+            for (const auto& spot : Sheet::kSpots) {
+                if (a_trf->IsMastered(TRF_API::kMageScript, spot.letter)) {
+                    marks.push_back({ spot.x, spot.y, spot.width, spot.height, spot.letter });
+                }
+            }
+            const bool ok = g_dbf->ShowPagePicture(1, Sheet::kImage, Sheet::kImageWidth, Sheet::kImageHeight, marks.data(),
+                static_cast<std::int32_t>(marks.size()), "$HandwrittenFont", kInk, false);
+            if (Settings::Get().debug) {
+                logger::info("Codex: on the tome's right page with {} letters: {}", marks.size(), ok);
+            }
+        }
+
         std::atomic<RE::FormID> g_book{ 0 };
 
         RE::TESQuest* Quest()
@@ -215,6 +236,34 @@ namespace engine::Codex
         if (!g_dbf) {
             logger::warn("Dynamic Book Framework not found: no Mage Script Codex");
         }
+        SideNotes_API::Request notes;
+        SKSE::GetMessagingInterface()->Dispatch(SideNotes_API::kRequestMessage, &notes, sizeof(notes), SideNotes_API::kPluginName);
+        g_sideNotes = notes.api != nullptr;
+        if (g_sideNotes) {
+            logger::info("Codex: Side Notes browses it with the notes");
+        } else {
+            logger::info("Codex: no Side Notes: shown on a tome puzzle's right page");
+        }
+    }
+
+    bool SideNotesInstalled() { return g_sideNotes; }
+
+    void ShowOnTome()
+    {
+        if (g_sideNotes || !g_dbf || !Settings::Get().codexOnTome) {
+            return;
+        }
+        SKSE::GetTaskInterface()->AddUITask([] {
+            auto* trf = Tomes::Trf();
+            if (!trf || !Carried() || g_dbf->GetOpenBook() == 0 || trf->GetActivePuzzle() != g_dbf->GetOpenBook()) {
+                return;  // not carried, or no puzzle up
+            }
+            if (Settings::Get().codexStyle == 1) {
+                ShowSheet<Fibonacci>(trf);
+            } else {
+                ShowSheet<Classic>(trf);
+            }
+        });
     }
 
     void Setup()

@@ -107,6 +107,12 @@ namespace RE
         GFxValue() = default;
         GFxValue(double);
         GFxValue(bool);
+        GFxValue(const char*);
+        [[nodiscard]] bool          IsObject() const;
+        [[nodiscard]] bool          IsDisplayObject() const;
+        [[nodiscard]] bool          IsUndefined() const;
+        bool                        GetMember(const char*, GFxValue*) const;
+        bool                        Invoke(const char*, GFxValue*, const GFxValue*, std::size_t);
         void                        PushBack(const GFxValue&);
         void                        SetString(const char*);
         void                        SetNumber(double);
@@ -125,9 +131,17 @@ namespace RE
         bool                        SetMember(const char*, const GFxValue&);
     };
 
+    template <class T>
+    struct GRect
+    {
+        T left, top, right, bottom;
+    };
+    using GRectF = GRect<float>;
+
     class GFxMovie
     {
     public:
+        bool GetVariable(GFxValue* a_val, const char* a_path) const;
         bool Invoke(const char* a_methodName, GFxValue* a_result, const GFxValue* a_args, std::uint32_t a_numArgs);
         void CreateString(GFxValue* a_value, const char* a_string);
         void CreateArray(GFxValue* a_value);
@@ -140,6 +154,7 @@ namespace RE
     public:
         enum class HEResult : std::uint32_t { kNotHandled, kHandled };
         HEResult HandleEvent(const GFxEvent& a_event);
+        GRectF   GetVisibleFrameRect() const;
     };
 
     class GFxFunctionHandler
@@ -362,6 +377,7 @@ namespace RE
     {
     public:
         virtual float GetActorValue(ActorValue a_akValue) const;
+        virtual float GetPermanentActorValue(ActorValue a_akValue) const;
         void          DamageActorValue(ActorValue a_akValue, float a_value);
         virtual void  ModActorValue(ACTOR_VALUE_MODIFIER a_modifier, ActorValue a_akValue, float a_value);
     };
@@ -552,11 +568,18 @@ namespace RE
         [[nodiscard]] InventoryItemMap GetInventory(std::function<bool(TESBoundObject&)> a_filter, bool a_noInit = false);
     };
 
+    class HUDMenu
+    {
+    public:
+        static constexpr std::string_view MENU_NAME = "HUD Menu";
+    };
+
     class PlayerCharacter : public TESObjectREFR
     {
     public:
         static PlayerCharacter* GetSingleton();
         ActorValueOwner*        AsActorValueOwner();
+        float                   GetActorValueModifier(ACTOR_VALUE_MODIFIER a_modifier, ActorValue a_value) const;
         bool                    HasSpell(SpellItem* a_spell) const;
         bool                    AddSpell(SpellItem* a_spell);
         bool                    RemoveSpell(SpellItem* a_spell);
@@ -748,6 +771,7 @@ namespace RE
         template <class T>
         GPtr<T> GetMenu();
         bool    IsMenuOpen(std::string_view a_menuName) const;
+        GPtr<GFxMovieView> GetMovieView(std::string_view a_menuName) const;
         std::vector<GPtr<IMenu>> menuStack;
     };
 

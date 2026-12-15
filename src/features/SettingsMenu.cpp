@@ -54,6 +54,45 @@ namespace features::SettingsMenu
             ImGui::TextDisabled("Novice %.0f, apprentice %.0f, adept %.0f, expert %.0f, master %.0f", engine::Tomes::CostFor(0), engine::Tomes::CostFor(1),
                 engine::Tomes::CostFor(2), engine::Tomes::CostFor(3), engine::Tomes::CostFor(4));
 
+            ImGui::SeparatorText("Magicka bar");
+            if (ImGui::Checkbox("Show my magicka under the tome", &settings.magickaBar)) {
+                Changed();
+            }
+            Tooltip("While a spell tome's puzzle is open, a magicka bar of its own is centred under the book:\n"
+                    "it works with any HUD, whatever has moved or replaced the HUD's own bars. A refused attempt flashes it.\n"
+                    "Shown from the next tome opened.");
+            if (settings.magickaBar) {
+                if (ImGui::Checkbox("Use my HUD's own bar", &settings.magickaBarHud)) {
+                    Changed();
+                }
+                Tooltip("Your HUD's magicka bar, in its own look (an overhaul's too), is moved under the book while the puzzle is open,\n"
+                        "then put back. Each HUD's layout: Data/SKSE/Plugins/SpellScribe/HUD/*.ini (vanilla built in).\n"
+                        "Not found (TrueHUD's bars, an overhaul without a layout), or off: SpellScribe's own bar.");
+                ImGui::SetNextItemWidth(240.0f);
+                if (ImGui::SliderFloat("Length", &settings.magickaBarWidth, 80.0f, 900.0f, "%.0f")) {
+                    Changed();
+                }
+                ImGui::SetNextItemWidth(240.0f);
+                if (ImGui::SliderFloat("Height above the bottom", &settings.magickaBarOffset, 10.0f, 600.0f, "%.0f")) {
+                    Changed();
+                }
+                Tooltip("In the HUD's pixels (the screen is 1280 x 720 of them). Changes show live while a tome is open.");
+                ImGui::SetNextItemWidth(240.0f);
+                if (ImGui::SliderFloat("Nudge left/right", &settings.magickaBarNudgeX, -300.0f, 300.0f, "%.0f")) {
+                    Changed();
+                }
+                ImGui::SetNextItemWidth(240.0f);
+                if (ImGui::SliderFloat("Nudge up/down", &settings.magickaBarNudgeY, -300.0f, 300.0f, "%.0f")) {
+                    Changed();
+                }
+                Tooltip("On top of where your HUD's layout places it (each overhaul can have its own: Data/SKSE/Plugins/SpellScribe/HUD).\n"
+                        "Live while a tome is open. Negative: left / up.");
+                if (ImGui::Checkbox("Mark what the next attempt costs", &settings.magickaBarCost)) {
+                    Changed();
+                }
+                Tooltip("The ends of the bar the next attempt would spend are shown paler.");
+            }
+
             ImGui::SeparatorText("Mental strain");
             if (ImGui::Checkbox("Attempts strain the mind", &settings.strain)) {
                 Changed();
@@ -61,22 +100,24 @@ namespace features::SettingsMenu
                     engine::Strain::Clear();
                 }
             }
-            Tooltip("Each attempt lowers your magicka regeneration. At 100% you cannot regenerate magicka at all for a while.");
+            Tooltip("Each attempt lowers your magicka regeneration by the share of your magicka it cost (up to 90%).\n"
+                    "An attempt that takes the last of your magicka exhausts you: no regeneration at all for a while.");
             if (settings.strain) {
                 ImGui::SetNextItemWidth(240.0f);
-                if (ImGui::SliderFloat("Regeneration lost per attempt (%)", &settings.strainStep, 1.0f, 100.0f, "%.0f")) {
+                if (ImGui::SliderFloat("Strain per magicka spent", &settings.strainPerMagicka, 0.0f, 3.0f, "x%.2f")) {
                     Changed();
                 }
+                Tooltip("x1: an attempt costing 10% of your magicka takes 10% of its regeneration. Attempts alone stop at 90%.");
                 ImGui::SetNextItemWidth(240.0f);
                 if (ImGui::SliderFloat("Exhausted for (seconds)", &settings.strainLockSeconds, 5.0f, 600.0f, "%.0f")) {
                     Changed();
                 }
-                Tooltip("At 100%: no magicka regeneration this long, then the strain is gone.");
+                Tooltip("Your magicka spent on an attempt: no magicka regeneration this long, then the strain is gone.");
                 ImGui::SetNextItemWidth(240.0f);
                 if (ImGui::SliderFloat("One attempt fades after (seconds)", &settings.strainFadeSeconds, 5.0f, 600.0f, "%.0f")) {
                     Changed();
                 }
-                Tooltip("Below 100%: one attempt's strain fades after this long without another attempt.");
+                Tooltip("Not exhausted: the oldest attempt's strain fades after this long without another attempt.");
                 if (ImGui::Checkbox("Only attempts with a wrong letter", &settings.strainWrongOnly)) {
                     Changed();
                 }

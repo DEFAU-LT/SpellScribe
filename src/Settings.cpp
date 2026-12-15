@@ -23,7 +23,7 @@ void Settings::Load()
     maxLength = static_cast<std::uint32_t>(std::clamp<long>(ini.GetLongValue("General", "iMaxWrittenLength", maxLength), 30, 110));
     maxIniLength = static_cast<std::uint32_t>(std::clamp<long>(ini.GetLongValue("General", "iMaxIniIncantationLength", maxIniLength), 12, 160));
     strain = ini.GetBoolValue("Strain", "bEnabled", strain);
-    strainStep = static_cast<float>(std::clamp(ini.GetDoubleValue("Strain", "fStep", strainStep), 1.0, 100.0));
+    strainPerMagicka = static_cast<float>(std::clamp(ini.GetDoubleValue("Strain", "fPerMagickaSpent", strainPerMagicka), 0.0, 10.0));
     strainLockSeconds = static_cast<float>(std::clamp(ini.GetDoubleValue("Strain", "fExhaustedSeconds", strainLockSeconds), 1.0, 3600.0));
     strainFadeSeconds = static_cast<float>(std::clamp(ini.GetDoubleValue("Strain", "fFadeSeconds", strainFadeSeconds), 1.0, 3600.0));
     strainWrongOnly = ini.GetBoolValue("Strain", "bWrongAttemptsOnly", strainWrongOnly);
@@ -33,6 +33,13 @@ void Settings::Load()
     loreNoteChance = static_cast<std::uint32_t>(std::clamp<long>(ini.GetLongValue("LoreNotes", "iChance", loreNoteChance), 0, 100));
     loreNoteChestChance = static_cast<std::uint32_t>(std::clamp<long>(ini.GetLongValue("LoreNotes", "iBossChestChance", loreNoteChestChance), 0, 100));
     debug = ini.GetBoolValue("General", "bDebug", debug);
+    magickaBar = ini.GetBoolValue("MagickaBar", "bEnabled", magickaBar);
+    magickaBarWidth = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fWidth", magickaBarWidth), 80.0, 900.0));
+    magickaBarOffset = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fOffsetFromBottom", magickaBarOffset), 10.0, 600.0));
+    magickaBarCost = ini.GetBoolValue("MagickaBar", "bShowCost", magickaBarCost);
+    magickaBarHud = ini.GetBoolValue("MagickaBar", "bUseHudBar", magickaBarHud);
+    magickaBarNudgeX = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fNudgeX", magickaBarNudgeX), -640.0, 640.0));
+    magickaBarNudgeY = static_cast<float>(std::clamp(ini.GetDoubleValue("MagickaBar", "fNudgeY", magickaBarNudgeY), -360.0, 360.0));
     {
         CSimpleIniA codex;
         codex.SetUnicode();
@@ -68,7 +75,9 @@ void Settings::Save() const
         "; longest incantation from an ini file (Read The Spell Incantation's go up to about 104). Longer ones: a generated one instead");
     ini.SetBoolValue("General", "bDebug", debug, "; extra logging (every tome and its incantation)");
     ini.SetBoolValue("Strain", "bEnabled", strain, "; mental strain: each attempt lowers magicka regeneration");
-    ini.SetDoubleValue("Strain", "fStep", strainStep, "; percent of magicka regeneration each attempt takes (100% = none at all)");
+    ini.SetDoubleValue("Strain", "fPerMagickaSpent", strainPerMagicka,
+        "; an attempt strains the mind by the share of your magicka it cost, times this (1: spending 10% of your magicka takes 10% of its\n"
+        "; regeneration). Attempts alone stop at 90%: only one that takes the last of your magicka exhausts you (100%)");
     ini.SetDoubleValue("Strain", "fExhaustedSeconds", strainLockSeconds, "; at 100%: seconds without any regeneration, then it all clears");
     ini.SetDoubleValue("Strain", "fFadeSeconds", strainFadeSeconds, "; below 100%: one attempt's strain fades after this many seconds without attempts");
     ini.SetBoolValue("Strain", "bWrongAttemptsOnly", strainWrongOnly, "; only attempts with at least one wrong letter count");
@@ -79,6 +88,15 @@ void Settings::Save() const
     ini.SetLongValue("LoreNotes", "iChance", loreNoteChance,
         "; percent: how often a mage's loot, or a chest in a mage lair (warlocks, hagravens, vampires), holds a note (next start)");
     ini.SetLongValue("LoreNotes", "iBossChestChance", loreNoteChestChance, "; percent: how often another dungeon's boss chest holds one (next start)");
+    ini.SetBoolValue("MagickaBar", "bEnabled", magickaBar, "; while a tome's puzzle is open: your magicka in a bar centred under the book");
+    ini.SetDoubleValue("MagickaBar", "fWidth", magickaBarWidth, "; its length, in the HUD's pixels (1280 x 720 screen)");
+    ini.SetDoubleValue("MagickaBar", "fOffsetFromBottom", magickaBarOffset, "; how far above the bottom of the screen");
+    ini.SetBoolValue("MagickaBar", "bShowCost", magickaBarCost, "; the part of the bar the next attempt would spend is shown paler (our own bar)");
+    ini.SetDoubleValue("MagickaBar", "fNudgeX", magickaBarNudgeX, "; your own nudge, on top of the HUD's placement (HUD pixels; + right)");
+    ini.SetDoubleValue("MagickaBar", "fNudgeY", magickaBarNudgeY, "; (+ down)");
+    ini.SetBoolValue("MagickaBar", "bUseHudBar", magickaBarHud,
+        "; the HUD's own magicka bar (its skin, an overhaul's too) is moved under the book while the puzzle is open, and put back after.\n"
+        "; Where each HUD keeps it: Data/SKSE/Plugins/SpellScribe/HUD/*.ini. Not found, or off: a bar of SpellScribe's own");
     if (ini.SaveFile(IniPath().c_str()) < 0) {
         logger::warn("Settings: could not write {}", IniPath());
     }

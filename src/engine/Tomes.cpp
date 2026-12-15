@@ -1,5 +1,6 @@
 #include "engine/Tomes.h"
 
+#include "engine/MagickaBar.h"
 #include "engine/Strain.h"
 
 #include "Settings.h"
@@ -256,13 +257,16 @@ namespace engine::Tomes
             auto*       values = player->AsActorValueOwner();
             const float magicka = values->GetActorValue(RE::ActorValue::kMagicka);
             if (magicka < cost) {
+                MagickaBar::Refused();
                 RE::PlaySound("MAGFailSD");
                 RE::SendHUDMessage::ShowHUDMessage("Your magicka is too depleted to channel the script.");
                 logger::info("{}: attempt refused, {:.0f} magicka of {:.0f}", it->second.info.name, magicka, cost);
                 return false;
             }
             values->DamageActorValue(RE::ActorValue::kMagicka, cost);
-            Strain::OnAttemptTyped(a_book, a_letters);  // judged next: kAttempt
+            const float max = values->GetPermanentActorValue(RE::ActorValue::kMagicka) +
+                              player->GetActorValueModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kMagicka);
+            Strain::OnAttemptTyped(a_book, a_letters, cost, max, magicka - cost);  // judged next: kAttempt
             if (Settings::Get().debug) {
                 logger::info("{}: attempt, -{:.0f} magicka ({:.0f} left)", it->second.info.name, cost, magicka - cost);
             }
@@ -271,6 +275,20 @@ namespace engine::Tomes
 
         void OnTranscription(TRF_API::Event a_event, std::uint32_t a_book, std::uint32_t a_value, void*)
         {
+            if (a_event == TRF_API::Event::kPuzzleOpened || a_event == TRF_API::Event::kPuzzleClosed || a_event == TRF_API::Event::kPuzzleSolved) {
+                std::optional<float> cost;  // one of our tomes opened: its cost per attempt
+                {
+                    std::scoped_lock lock(g_lock);
+                    if (const auto it = g_tomes.find(a_book); it != g_tomes.end() && a_event == TRF_API::Event::kPuzzleOpened) {
+                        cost = CostFor(it->second.info.level);
+                    }
+                }
+                if (cost) {
+                    MagickaBar::Show(*cost);
+                } else {
+                    MagickaBar::Hide();
+                }
+            }
             if (a_event == TRF_API::Event::kAttempt) {
                 bool ours = false;
                 {

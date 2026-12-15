@@ -53,6 +53,54 @@ The first generator (`core::Generate`) remains only as a last resort.
   pauses the game, so magicka does not regenerate during a puzzle.
 - kPuzzleSolved: the spell is added (or "You already know ..."); the tome keeps the transcription.
 
+## 3b. Magicka bar (2026-12-15)
+`engine/MagickaBar`: while one of SpellScribe's tomes has its puzzle open (TF kPuzzleOpened; hidden on
+kPuzzleSolved / kPuzzleClosed), the player's magicka in a bar of our own, centred under the book
+([MagickaBar] fOffsetFromBottom above the visible bottom, fWidth long, in the HUD movie's stage
+pixels). The book menu's own movie is drawn onto the book's pages, so the bar goes into the HUD menu
+(on screen over the book: the rune notifications show there too): a clip "SpellScribeMagicka" made
+in its _root with ActionScript's drawing calls (createEmptyMovieClip, beginFill, curveTo...), so no
+SWF of ours and nothing of the HUD's own touched: it looks the same over vanilla, SkyHUD, TrueHUD or
+an overhaul. Ground, fill (the HUD's magicka blue, a glint), brass frame with diamond ends; the fill
+shrinks to the middle, eased; bShowCost: the ends the next attempt would spend (its cost / max
+magicka: permanent + temporary modifier) paler; an attempt refused for want of magicka flashes it
+red. A ticker thread posts a UI task every 33 ms while it is shown or fading (0.25 s); removed once
+faded out.
+
+The HUD's own bar first ([MagickaBar] bUseHudBar): its magicka element, wherever the HUD keeps it
+(a layout: vanilla built in, `_root.HUDMovieBaseInstance.Magica` filled by its
+`SetMagickaMeterPercent(percent, true)`, the game's own entry point that overhauls keep; others in
+Data/SKSE/Plugins/SpellScribe/HUD/*.ini, [MagickaBar] sElement, sPercentFunction, fOffsetX/Y, fScale,
+iPriority, sRequire: a path only that HUD has, the highest found wins), is moved under the book while
+the puzzle is open: centred by its bounds on the stage (getBounds(_root); the move converted to its
+parent's space with globalToLocal), fitted to fWidth by its drawn width when found (SkyHUD-based HUDs
+scale their bars: Oathvein UI's is at 0.67) times fScale, made visible, faded in, filled every tick; then put back as it was (place, scale, alpha,
+visibility) and filled with the real value. So it wears the HUD's skin, an overhaul's too, and each
+HUD's placement is a file (dist/SKSE/Plugins/SpellScribe/HUD/README.txt); most need none (Oathvein
+UI, read 2026-12-15: _root.HUDMovieBaseInstance.Magica with MagickaMeter_mc, SetMagickaMeterPercent
+in its pool, as vanilla). Skipped when TrueHUD.dll is loaded with its player widget on
+and set to hide the vanilla bars (MCM/Config/TrueHUD/settings.ini, then MCM/Settings/TrueHUD.ini:
+bEnablePlayerWidget and bPlayerWidgetHideVanillaBars or ...ForceHideVanillaBars; Oathvein UI ships
+both on: the bars it shows are TrueHUD's, in TrueHUD's own menu), or when the moved bar is found hidden
+again on 3 ticks running (another mod keeps it hidden): put back, ours shown.
+
+TrueHUD's look (2026-12-15): when TrueHUD's player widget is what the player sees (the check above),
+its bar is made in the HUD instead: a clip of ours in the HUD's _root loads Interface/TrueHUD_Widgets.swf
+(loadMovie; whatever skin replaced it, Oathvein UI's here; it imports its art from TrueHUD_Assets0/1),
+and attaches its "LargeBar" symbol (registered to Widgets.TrueHUD_Bar; read from the compiled file:
+init(showPhantom, phantomDuration, direction, standalone, shadow, shapeMask, flash, penalty),
+setColor(bar, phantom, background, penalty, flash), setWidth(w), updatePercent(0..1, instant),
+playFlash(long)). Set up with direction 1 (shrinks to the middle), the colours and phantom duration of
+TrueHUD's settings ([Colors] sMagicka*Color, [PlayerWidget] fPlayerWidgetPhantomDuration,
+bPlayerWidgetDisplayPhantomBars; its defaults, then the player's file), fWidth wide; filled every tick
+(its own phantom and tween play), centred under the book by its coloured body's bounds (bar.Bar: the
+whole bar's bounds hold its flash texture and shadow, wider and lower than what shows); a refused
+attempt plays its flash. Its place per overhaul: the layout files' [TrueHUD] fOffsetX/Y, fScale, the
+first layout that applies (sRequire found in the HUD, sRequireFile on disk: Oathvein UI's by its
+moreHUD profile, SKSE/Plugins/moreHUD/Oathvein.json); [MagickaBar] fNudgeX/Y (settings page, live) on
+top of every placement. Not loaded within 3 s: our own bar. Removed once faded out; TrueHUD's own widget is not touched. Not found (TrueHUD's own
+bars, an overhaul without a layout): our own bar as above.
+
 ## 4. Mage Script Codex (2026-12-13)
 `engine/Codex`. The key drawing (a PNG, as a DDS would not be found by its path; see below for the
 sheets) and its letters' spots (`core/CodexKey.inc`) are registered with the Transcription Framework (API v2 RegisterCodex), which writes the mastered
@@ -129,21 +177,23 @@ every line by a brush, grain, splats; `core/LoreDesigns.inc` holds both lists (t
 saves refer to it).
 
 ## 5. Planned
-- Exhaustion when magicka runs out (the old debuff; needs a spell form, so an ESP or a runtime form).
 
-## Mental strain (2026-12-13)
+## Mental strain (2026-12-13; linked to the cost 2026-12-15)
 `engine/Strain` (rules in `core/StrainModel.h`, tested). Each attempt in a tome (Enter, after the
 magicka cost is paid; bWrongAttemptsOnly: only attempts with a wrong letter, from the attempt filter's
-typed count and kAttempt's right count) adds a stack; each stack takes fStep percent of magicka
-regeneration. At 100% the mind is exhausted: no regeneration for fExhaustedSeconds (an attempt then
-starts that time over), then every stack clears. Below 100% one stack fades after fFadeSeconds
-without an attempt. Deciphering the tome clears it (bClearOnSolve). Time: a 1 s timer thread posts a
-task; nothing counts while the game is paused or in the main menu.
+typed count and kAttempt's right count) strains the mind by the share of the player's maximum magicka
+it cost (permanent + temporary modifier) times [Strain] fPerMagickaSpent (1: 10% of the magicka spent,
+10% of its regeneration taken); together they take up to 90%, never 100%. Only an attempt that takes
+the last of the magicka (less than 0.5 left) exhausts the mind: no regeneration for fExhaustedSeconds
+(an attempt then starts that time over), then all clears. Not exhausted, the oldest attempt's strain
+fades after fFadeSeconds without an attempt. Deciphering the tome clears it (bClearOnSolve). Time: a
+1 s timer thread posts a task; nothing counts while the game is paused or in the main menu.
 Applied as the ability "Mental Strain" of SpellScribe.esp (light plugin made by
 tools/makeesp/make_esp.py, no Creation Kit: MGEF 0x800 value modifier on MagickaRateMult (156;
 100 = normal), detrimental and recover; SPEL 0x801 ability), so it shows under Active Effects. Its
 magnitude is the percent taken: set on the spell's effect, then the ability taken off and given again
 (the game reads the magnitude when it is added); on a loaded game it is applied again, since the
-magnitude is not saved. The stacks and timers are in the co-save (record STRN v2; a v1 save had a
-temporary modifier instead, given back on load). HUD messages on a new stack, on exhaustion and when
+magnitude is not saved. Each attempt's strain and the timers are in the co-save (record STRN v3: count,
+each strain, lock, fade; v2 had stacks, read as 15% each; v1 had a temporary modifier instead, given
+back on load). HUD messages on a new stack, on exhaustion and when
 it clears. The lore notes will go in the same plugin.

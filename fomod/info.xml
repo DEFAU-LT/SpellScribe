@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fomod>
+	<Name>SpellScribe</Name>
+	<Author>(your name)</Author>
+	<Version>2.0.0</Version>
+	<Description>Learn spells by transcribing their tomes in the Mage Script. Requires SKSE, the Dynamic Book Framework and the Transcription Framework; the SKSE Menu Framework for the settings page.</Description>
+	<Groups>
+		<element>Gameplay</element>
+		<element>Magic - Spells</element>
+	</Groups>
+</fomod>

@@ -17,6 +17,9 @@ namespace engine::Tomes
     // after a save was loaded did): taken off again, or the tome teaches and is used up on reading.
     void Reapply();
 
+    // a spell tome made a puzzle (its teaching flag taken off)
+    [[nodiscard]] bool IsTome(RE::FormID a_book);
+
     struct Info
     {
         RE::FormID  book{ 0 };

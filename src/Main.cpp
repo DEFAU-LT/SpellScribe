@@ -1,8 +1,27 @@
+// SpellScribe
+// Copyright (C) 2026 DEFAU7LT
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Source: https://github.com/DEFAU-LT/SpellScribe
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
 #include "Settings.h"
 #include "engine/Codex.h"
 #include "engine/LoreNotes.h"
 #include "engine/Storage.h"
 #include "engine/Strain.h"
+#include "engine/TomeCards.h"
 #include "engine/Tomes.h"
 #include "features/SettingsMenu.h"
 
@@ -21,6 +40,7 @@ namespace
             break;
         case SKSE::MessagingInterface::kDataLoaded:
             engine::Tomes::Setup();
+            engine::TomeCards::Install();
             engine::Codex::Setup();
             engine::LoreNotes::Setup();
             engine::Strain::Start();

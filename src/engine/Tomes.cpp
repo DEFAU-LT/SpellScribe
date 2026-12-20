@@ -382,6 +382,12 @@ namespace engine::Tomes
         }
     }
 
+    bool IsTome(RE::FormID a_book)
+    {
+        std::scoped_lock lock(g_lock);
+        return g_tomes.contains(a_book);
+    }
+
     void Setup()
     {
         if (!g_trf) {

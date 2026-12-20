@@ -129,6 +129,8 @@ namespace RE
         [[nodiscard]] std::uint32_t GetArraySize() const;
         bool                        GetElement(std::uint32_t, GFxValue*) const;
         bool                        SetMember(const char*, const GFxValue&);
+        using ObjectVisitFn = std::function<void(const char*, const GFxValue&)>;
+        void                        VisitMembers(ObjectVisitFn&&) const;
     };
 
     template <class T>
@@ -495,6 +497,7 @@ namespace RE
         struct Flags
         {
             void reset(Flag);
+            void set(Flag);
             operator Flag() const;
         } flags;
         Type type;
@@ -533,7 +536,17 @@ namespace RE
     class InventoryEntryData
     {
     public:
-        std::int32_t countDelta;
+        TESBoundObject* object;
+        std::int32_t    countDelta;
+    };
+    struct StandardItemData
+    {
+        InventoryEntryData* objDesc;
+    };
+    struct ItemCard
+    {
+        void SetItem(const InventoryEntryData* a_item, bool a_ignoreStolen);
+        GFxValue obj;
     };
     class TESQuest : public TESForm
     {
@@ -663,6 +676,12 @@ namespace RE
             void reset(UI_MENU_FLAGS);
         } menuFlags;
         [[nodiscard]] bool UsesCursor() const;
+        GPtr<GFxMovieView> uiMovie;
+    };
+    struct MenuOpenCloseEvent
+    {
+        BSFixedString menuName;
+        bool          opening;
     };
     class CursorMenu
     {
@@ -671,18 +690,43 @@ namespace RE
     };
     struct ItemList
     {
-        void Update();
-        void Update(TESObjectREFR* a_owner);
+        struct Item
+        {
+            StandardItemData data;
+        };
+        Item* GetSelectedItem();
+        void  Update();
+        void  Update(TESObjectREFR* a_owner);
+    };
+    struct ItemMenuData
+    {
+        ItemList* itemList;
+        ItemCard* itemCard;
     };
     class InventoryMenu : public IMenu
     {
     public:
         static constexpr std::string_view MENU_NAME = "InventoryMenu";
-        struct RUNTIME_DATA
-        {
-            ItemList* itemList;
-        };
+        using RUNTIME_DATA = ItemMenuData;
         RUNTIME_DATA& GetRuntimeData();
+    };
+    class ContainerMenu : public IMenu
+    {
+    public:
+        static constexpr std::string_view MENU_NAME = "ContainerMenu";
+        ItemMenuData& GetRuntimeData();
+    };
+    class BarterMenu : public IMenu
+    {
+    public:
+        static constexpr std::string_view MENU_NAME = "BarterMenu";
+        ItemMenuData& GetRuntimeData();
+    };
+    class GiftMenu : public IMenu
+    {
+    public:
+        static constexpr std::string_view MENU_NAME = "GiftMenu";
+        ItemMenuData& GetRuntimeData();
     };
     struct TESContainerChangedEvent
     {
@@ -763,6 +807,8 @@ namespace RE
     public:
         static constexpr std::string_view MENU_NAME = "Main Menu";
     };
+    template <class T>
+    class BSTEventSink;
     class UI
     {
     public:
@@ -773,6 +819,8 @@ namespace RE
         bool    IsMenuOpen(std::string_view a_menuName) const;
         GPtr<GFxMovieView> GetMovieView(std::string_view a_menuName) const;
         std::vector<GPtr<IMenu>> menuStack;
+        template <class T>
+        void AddEventSink(BSTEventSink<T>* a_sink);
     };
 
     class UIMessageQueue

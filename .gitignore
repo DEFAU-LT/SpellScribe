@@ -29,3 +29,12 @@ extern/
 # build logs
 build.log
 
+# python caches
+__pycache__/
+
+# personal notes (kept on this PC, not published)
+CLAUDE.md
+docs/Ideas.md
+
+# design notes (kept on this PC, not published)
+docs/

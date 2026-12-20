@@ -39,6 +39,30 @@ Copy-Tree "fomod\options" $stage
 $info = "$stage\fomod\info.xml"
 (Get-Content $info -Raw) -replace '<Version>[^<]*</Version>', "<Version>$version</Version>" | Set-Content $info -Encoding UTF8
 
+# GPL-3.0: the license and where the source is, at the root of the archive
+Copy-Item "LICENSE" "$stage\LICENSE.txt"
+@"
+SpellScribe $version
+Copyright (C) 2026 DEFAU7LT
+
+Source code: https://github.com/DEFAU-LT/SpellScribe
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+The full license text is in LICENSE.txt (also at <https://www.gnu.org/licenses/gpl-3.0.txt>).
+
+Built with CommonLibSSE-NG (https://github.com/alandtse/CommonLibSSE-NG),
+GPL-3.0-or-later with its Modding Exception and GPL-3.0 Linking Exception.
+"@ | Set-Content "$stage\README.txt" -Encoding UTF8
+
 $zip = "build\SpellScribe-$version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path "$stage\*" -DestinationPath $zip

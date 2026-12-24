@@ -79,21 +79,44 @@ namespace engine::MagickaBar
             std::string keepShownFrame = "Pause";
         };
 
+        // a path's name as UTF-8. path::string() converts to the system code page and throws
+        // (std::system_error, "No mapping for the Unicode character...") for a name with a character
+        // that code page can't hold: a file named in another script anywhere in Data
+        std::string Utf8(const std::filesystem::path& a_path)
+        {
+            const auto text = a_path.u8string();
+            return std::string(reinterpret_cast<const char*>(text.data()), text.size());
+        }
+
+        // the files in a folder; never throws (a range-for over directory_iterator throws on a bad entry)
+        std::vector<std::filesystem::path> FilesIn(const std::filesystem::path& a_dir)
+        {
+            std::vector<std::filesystem::path> files;
+            std::error_code                    ec;
+            std::filesystem::directory_iterator it(a_dir, ec), end;
+            for (; !ec && it != end; it.increment(ec)) {
+                std::error_code fileEc;
+                if (it->is_regular_file(fileEc)) {
+                    files.push_back(it->path());
+                }
+            }
+            return files;
+        }
+
         std::vector<Layout> LoadLayouts()
         {
             std::vector<Layout> layouts{ Layout{} };
-            std::error_code     ec;
-            for (const auto& entry : std::filesystem::directory_iterator("Data/SKSE/Plugins/SpellScribe/HUD", ec)) {
-                if (!entry.is_regular_file(ec) || entry.path().extension() != ".ini") {
+            for (const auto& file : FilesIn("Data/SKSE/Plugins/SpellScribe/HUD")) {
+                if (file.extension() != ".ini") {
                     continue;
                 }
                 CSimpleIniA ini;
                 ini.SetUnicode();
-                if (ini.LoadFile(entry.path().string().c_str()) < 0) {
+                if (ini.LoadFile(file.c_str()) < 0) {  // the wide path: any name opens
                     continue;
                 }
                 Layout l;
-                l.name = ini.GetValue("MagickaBar", "sName", entry.path().stem().string().c_str());
+                l.name = ini.GetValue("MagickaBar", "sName", Utf8(file.stem()).c_str());
                 l.priority = static_cast<int>(ini.GetLongValue("MagickaBar", "iPriority", 10));
                 l.element = ini.GetValue("MagickaBar", "sElement", l.element.c_str());
                 l.percent = ini.GetValue("MagickaBar", "sPercentFunction", l.percent.c_str());

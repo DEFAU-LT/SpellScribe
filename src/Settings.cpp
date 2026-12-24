@@ -69,7 +69,7 @@ void Settings::Save() const
     ini.SetBoolValue("General", "bFromDescription", fromDescription,
         "; the words of the spell's magic menu description shape its incantation (\"astral\", \"molten\", \"abyss\" bring their imagery)");
     ini.SetBoolValue("General", "bUseDescFiles", useDescFiles,
-        "; incantations from *_DESC.ini files (Read The Spell Incantation, Description Framework format) replace the generated ones.\n"
+        "; incantations from *_DESC.ini files in Data (Read The Spell Incantation, Description Framework format) replace the generated ones. Off by default.\n"
         "; Your own: Data/SKSE/Plugins/SpellScribe/*.ini, same format (0xFormID~Plugin.esp|incantation), always used, they win");
     ini.SetLongValue("General", "iMaxWrittenLength", maxLength, "; longest written incantation in characters (novice spells are short, master spells long)");
     ini.SetLongValue("General", "iMaxIniIncantationLength", maxIniLength,

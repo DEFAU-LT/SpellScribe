@@ -162,6 +162,30 @@ namespace engine::Tomes
             return std::ranges::equal(tail, a_suffix, [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == b; });
         }
 
+        // a path's name as UTF-8. path::string() converts to the system code page and throws
+        // (std::system_error, "No mapping for the Unicode character...") for a name with a character
+        // that code page can't hold: a file named in another script anywhere in Data
+        std::string Utf8(const std::filesystem::path& a_path)
+        {
+            const auto text = a_path.u8string();
+            return std::string(reinterpret_cast<const char*>(text.data()), text.size());
+        }
+
+        // the files in a folder; never throws (a range-for over directory_iterator throws on a bad entry)
+        std::vector<std::filesystem::path> FilesIn(const std::filesystem::path& a_dir)
+        {
+            std::vector<std::filesystem::path> files;
+            std::error_code                    ec;
+            std::filesystem::directory_iterator it(a_dir, ec), end;
+            for (; !ec && it != end; it.increment(ec)) {
+                std::error_code fileEc;
+                if (it->is_regular_file(fileEc)) {
+                    files.push_back(it->path());
+                }
+            }
+            return files;
+        }
+
         void ReadOverrides(const std::filesystem::path& a_file, int a_bonus, std::unordered_map<RE::FormID, Override>& a_out)
         {
             std::ifstream in(a_file, std::ios::binary);
@@ -211,31 +235,29 @@ namespace engine::Tomes
                 for (const auto id : books) {
                     auto& o = a_out[id];
                     if (entry->priority + a_bonus >= o.priority) {
-                        o = { text, entry->priority + a_bonus, a_file.filename().string() };
+                        o = { text, entry->priority + a_bonus, Utf8(a_file.filename()) };
                         ++used;
                     }
                 }
             }
             if (used > 0) {
-                logger::info("{}: {} incantations", a_file.filename().string(), used);
+                logger::info("{}: {} incantations", Utf8(a_file.filename()), used);
             }
         }
 
         std::unordered_map<RE::FormID, Override> LoadOverrides()
         {
             std::unordered_map<RE::FormID, Override> out;
-            std::error_code                          ec;
             if (Settings::Get().useDescFiles) {
-                for (const auto& entry : std::filesystem::directory_iterator("Data", ec)) {
-                    const auto name = entry.path().filename().string();
-                    if (entry.is_regular_file(ec) && EndsWithNoCase(name, "_desc.ini")) {
-                        ReadOverrides(entry.path(), 0, out);
+                for (const auto& file : FilesIn("Data")) {
+                    if (EndsWithNoCase(Utf8(file.filename()), "_desc.ini")) {
+                        ReadOverrides(file, 0, out);
                     }
                 }
             }
-            for (const auto& entry : std::filesystem::directory_iterator("Data/SKSE/Plugins/SpellScribe", ec)) {
-                if (entry.is_regular_file(ec) && entry.path().extension() == ".ini") {
-                    ReadOverrides(entry.path(), 1'000'000, out);
+            for (const auto& file : FilesIn("Data/SKSE/Plugins/SpellScribe")) {
+                if (file.extension() == ".ini") {
+                    ReadOverrides(file, 1'000'000, out);
                 }
             }
             return out;

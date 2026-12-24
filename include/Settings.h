@@ -18,7 +18,7 @@ struct Settings
     float         magickaCost = 10.0f;      // per Enter, for a novice spell
     bool          scaleCostWithLevel = true; // x1 / x1.5 / x2 / x3 / x4 for novice ... master
     bool          fromDescription = true;    // the words of the spell's magic menu description shape its incantation
-    bool          useDescFiles = true;       // *_DESC.ini incantations (Read The Spell Incantation) override generated ones
+    bool          useDescFiles = false;       // *_DESC.ini incantations (Read The Spell Incantation) override generated ones
     std::uint32_t maxLength = 104;           // characters a written incantation may have (master spells are the longest)
     std::uint32_t maxIniLength = 110;        // characters an incantation from an ini file may have (one book page)
     bool          strain = true;             // mental strain: attempts lower magicka regeneration (engine/Strain)

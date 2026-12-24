@@ -34,7 +34,7 @@ Transcription Framework).
 |---|---|---|
 | fMagickaCost | 10 | magicka per attempt for a novice spell |
 | bScaleCostWithLevel | true | x1 / x1.5 / x2 / x3 / x4 from novice to master |
-| bUseDescFiles | true | use `*_DESC.ini` incantations |
+| bUseDescFiles | false | use `*_DESC.ini` incantations |
 | iMaxWrittenLength | 104 | longest written incantation |
 | bFromDescription | true | the words of the magic menu description shape the incantation |
 | iMaxIniIncantationLength | 110 | longest incantation from an ini file |
